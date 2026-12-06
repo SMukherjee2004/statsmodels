@@ -86,29 +86,53 @@ def _bisection_search_conservative(
     func_val : float
         The value of the function at the estimate
     """
+    # upper = func(ub)
+    # lower = func(lb)
+    # best = upper if upper < 0 else lower
+    # best_pt = ub if upper < 0 else lb
+    # if np.sign(lower) == np.sign(upper):
+    #     raise ValueError("problem with signs")
+    # mp = (ub + lb) / 2
+    # mid = func(mp)
+    # if (mid < 0) and (mid > best):
+    #     best = mid
+    #     best_pt = mp
+    # for _ in range(steps):
+    #     if np.sign(mid) == np.sign(upper):
+    #         ub = mp
+    #         upper = mid
+    #     else:
+    #         lb = mp
+    #     mp = (ub + lb) / 2
+    #     mid = func(mp)
+    #     if (mid < 0) and (mid > best):
+    #         best = mid
+    #         best_pt = mp
+    # return best_pt, best
+
+    
+    # this new implementation selects the negative endpoint of the narrowed bracket instead of the Selects the function value closest to zero.
     upper = func(ub)
     lower = func(lb)
-    best = upper if upper < 0 else lower
-    best_pt = ub if upper < 0 else lb
-    if np.sign(lower) == np.sign(upper):
+
+    if (lower < 0) == (upper < 0):
         raise ValueError("problem with signs")
-    mp = (ub + lb) / 2
-    mid = func(mp)
-    if (mid < 0) and (mid > best):
-        best = mid
-        best_pt = mp
-    for _ in range(steps):
-        if np.sign(mid) == np.sign(upper):
+
+    for _ in range(steps + 1):
+        mp = (ub + lb) / 2
+        mid = func(mp)
+
+        if (mid < 0) == (upper < 0):
             ub = mp
             upper = mid
         else:
             lb = mp
-        mp = (ub + lb) / 2
-        mid = func(mp)
-        if (mid < 0) and (mid > best):
-            best = mid
-            best_pt = mp
-    return best_pt, best
+            lower = mid
+
+    if upper < 0:
+        return ub, upper
+
+    return lb, lower
 
 
 def proportion_confint(
