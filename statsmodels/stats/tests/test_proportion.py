@@ -26,6 +26,7 @@ from statsmodels.stats.proportion import (
     proportion_confint,
     samplesize_proportions_2indep_onetail,
     score_test_proportions_2indep,
+    _bisection_search_conservative,
 )
 from statsmodels.stats.tests.results.results_proportion import (
     res_binom,
@@ -2540,3 +2541,51 @@ def test_confint_2indep_ratio_score_count2_zero_no_runtime_warning():
         3, 6, 0, 9, value=low, compare="ratio", return_results=False
     )[1]
     assert_allclose(pvalue, 0.05, rtol=1e-6)
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_bisection_search_conservative_discontinuity(reverse):
+    def func(x):
+        if reverse:
+            x = 1 - x
+
+        if x < 0.5:
+            return 0.01
+
+        return -0.02 + 0.01 * x
+
+    estimate, value = _bisection_search_conservative(
+        func, 0.0, 1.0
+    )
+
+    assert abs(estimate - 0.5) < 1e-8
+    assert value < 0
+    assert value == func(estimate)
+
+
+@pytest.mark.parametrize(
+    "count, nobs, alpha",
+    [
+        (1, 1000, 0.05),
+        (31, 10000, 0.025),
+    ],
+)
+def test_binom_test_confint_discontinuous_upper(count, nobs, alpha):
+    _, upper = proportion_confint(
+        count,
+        nobs,
+        alpha=alpha,
+        method="binom_test",
+    )
+
+    eps = 1e-8
+
+    pvalue_inside = stats.binomtest(
+        count, nobs, p=upper - eps
+    ).pvalue
+
+    pvalue_outside = stats.binomtest(
+        count, nobs, p=upper + eps
+    ).pvalue
+
+    assert pvalue_inside >= alpha
+    assert pvalue_outside < alpha
